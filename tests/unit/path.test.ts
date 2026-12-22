@@ -13,27 +13,31 @@ describe("jalur belajar", () => {
   it("diurutkan kursus → unit → pelajaran", () => {
     expect(ordered.map((l) => l.id)).toEqual(["a1", "a2", "b2"]);
   });
-  it("pelajaran pertama 'current', sisanya terkunci", () => {
+  it("pelajaran pertama 'current', sisanya tetap terbuka (tidak ada kunci)", () => {
     const s = lessonStates(ordered, {});
-    expect(s).toEqual({ a1: "current", a2: "locked", b2: "locked" });
+    expect(s).toEqual({ a1: "current", a2: "open", b2: "open" });
   });
   it("setelah selesai, berikutnya terbuka", () => {
     const s = lessonStates(ordered, { a1: done("a1") });
-    expect(s).toEqual({ a1: "completed", a2: "current", b2: "locked" });
+    expect(s).toEqual({ a1: "completed", a2: "current", b2: "open" });
     expect(nextLesson(ordered, { a1: done("a1") })?.id).toBe("a2");
   });
-  it("tidak dikunci ulang bila pelajaran setelahnya sudah selesai", () => {
+  it("melompat ke level lebih sulit diperbolehkan", () => {
     const s = lessonStates(ordered, { b2: done("b2") });
-    expect(s.a1).toBe("open");
+    expect(s.a1).toBe("current");
     expect(s.a2).toBe("open");
     expect(s.b2).toBe("completed");
+  });
+  it("tidak ada satu pun pelajaran berstatus terkunci", () => {
+    const s = lessonStates(ordered, {});
+    expect(Object.values(s)).not.toContain("locked");
   });
   it("kursus berbeda punya urutan sendiri (N4 bisa langsung dimulai)", () => {
     const c2 = { ...course, id: "c2", slug: "n4", jlpt_level: "N4", sort_order: 2 } as Course;
     const u3 = { ...unit("u3", 1), course_id: "c2" } as Unit;
     const all = orderLessons([course, c2], [unit("u1", 1), u3], [lesson("a1", "u1", 1), lesson("a2", "u1", 2), lesson("n1", "u3", 1), lesson("n2", "u3", 2)]);
     const s = lessonStates(all, {});
-    expect(s).toEqual({ a1: "current", a2: "locked", n1: "current", n2: "locked" });
+    expect(s).toEqual({ a1: "current", a2: "open", n1: "current", n2: "open" });
   });
   it("semua selesai → tidak ada pelajaran berikutnya", () => {
     expect(nextLesson(ordered, { a1: done("a1"), a2: done("a2"), b2: done("b2") })).toBeNull();

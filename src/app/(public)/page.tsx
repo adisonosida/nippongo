@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpenCheck, Flame, Heart, RotateCcw, WifiOff, Trophy, Languages, Sparkles } from "lucide-react";
+import { BookOpenCheck, Flame, RotateCcw, WifiOff, Trophy, Languages, Sparkles } from "lucide-react";
 import { PublicHeader, PublicFooter } from "@/components/layout/public-shell";
 import { InstallButton } from "@/components/shared/install-button";
 import { JLPT_LEVELS } from "@/data/jlpt";
@@ -8,7 +8,7 @@ const FEATURES = [
   { icon: Languages, title: "Kana → Kanji → Kalimat", text: "Hiragana & Katakana lengkap, lalu 600 kosakata, 62 pola tata bahasa, dan 215 kanji (N5 + N4) dengan contoh kalimat." },
   { icon: BookOpenCheck, title: "12 jenis latihan", text: "Pilihan ganda, menyusun kalimat, memasangkan, mengetik, mendengarkan, dan lainnya — dinilai oleh server." },
   { icon: RotateCcw, title: "Ulasan berjarak (SRS)", text: "Kartu yang hampir Anda lupakan muncul tepat waktu, memakai algoritma gaya SM-2." },
-  { icon: Flame, title: "Streak, XP & hati", text: "Belajar harian jadi kebiasaan: streak, 5 hati yang pulih seiring waktu, dan papan peringkat." },
+  { icon: Flame, title: "Streak, XP & peringkat", text: "Belajar harian jadi kebiasaan: streak, XP, dan papan peringkat — tanpa batas nyawa, semua level terbuka." },
   { icon: WifiOff, title: "Bisa offline", text: "Unduh materi, belajar di perjalanan, dan hasil disinkronkan otomatis saat online." },
   { icon: Trophy, title: "Pencapaian", text: "Kumpulkan lencana dan tantangan harian untuk menjaga semangat." },
 ];
@@ -34,7 +34,7 @@ export default function LandingPage() {
               <div className="anim-float rounded-[2rem] border border-line bg-white p-6 shadow-soft">
                 <div className="flex items-center justify-between text-sm font-extrabold">
                   <span className="inline-flex items-center gap-1 text-orange-600"><Flame className="h-4 w-4" />12 hari</span>
-                  <span className="inline-flex items-center gap-1 text-sakura"><Heart className="h-4 w-4 fill-current" />5</span>
+                  <span className="inline-flex items-center gap-1 text-amber-600"><Sparkles className="h-4 w-4" />861 XP</span>
                 </div>
                 <p className="mt-6 text-center text-sm font-bold text-muted">Pilih cara baca yang benar</p>
                 <p className="jp my-3 text-center text-8xl font-black">さ</p>

@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { Check, Lock, Play, Star } from "lucide-react";
+import { Check, Play, Star } from "lucide-react";
 import { PageHeader, PageSkeleton, ErrorState, Badge, EmptyState } from "@/components/ui/misc";
 import { useQuery } from "@/hooks/use-query";
 import { getPath } from "@/services/content";
@@ -22,7 +22,7 @@ export default function PathPage() {
 
   return (
     <div>
-      <PageHeader title="Jalur Belajar" subtitle="Ikuti urutan pelajaran dari kana sampai kanji dan membaca." />
+      <PageHeader title="Jalur Belajar" subtitle="Semua level terbuka. Ikuti urutan yang disarankan, atau langsung lompat ke materi yang lebih sulit." />
       {data.courses.map((c) => {
         const units = data.units.filter((u) => u.course_id === c.id);
         const lessons = ordered.filter((l) => l.course.id === c.id);
@@ -39,36 +39,37 @@ export default function PathPage() {
                 const ls = lessons.filter((l) => l.unit.id === u.id);
                 const udone = ls.filter((l) => states[l.id] === "completed").length;
                 return (
-                  <div key={u.id} className="rounded-2xl border border-line bg-white p-4 shadow-soft">
+                  <div key={u.id} className="min-w-0 rounded-2xl border border-line bg-white p-3 shadow-soft sm:p-4">
                     <div className="mb-3 flex items-start justify-between gap-2">
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="text-xs font-extrabold uppercase tracking-wide text-brand-dark">{UNIT_KIND_LABEL[u.kind] ?? u.kind}</p>
                         <h3 className="text-lg font-black">{u.title}</h3>
                         {u.description && <p className="text-sm text-muted">{u.description}</p>}
                       </div>
-                      <Badge tone={udone === ls.length && ls.length > 0 ? "green" : "gray"}>{udone}/{ls.length}</Badge>
+                      <Badge className="shrink-0" tone={udone === ls.length && ls.length > 0 ? "green" : "gray"}>{udone}/{ls.length}</Badge>
                     </div>
-                    <ul className="grid gap-2 sm:grid-cols-2">
+                    <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
                       {ls.map((l) => {
                         const st = states[l.id];
-                        const locked = st === "locked";
-                        const inner = (
-                          <div className={cn("flex items-center gap-3 rounded-xl border-2 p-3 transition-colors",
-                            st === "completed" && "border-brand/40 bg-brand-soft",
-                            st === "current" && "border-brand bg-white shadow-[0_3px_0_#38a169]",
-                            st === "open" && "border-line bg-white hover:bg-slate-50",
-                            locked && "border-line bg-slate-50 opacity-60")}>
-                            <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
-                              st === "completed" ? "bg-brand text-white" : st === "current" ? "bg-brand text-white" : locked ? "bg-slate-200 text-slate-500" : "bg-slate-100 text-navy")}>
-                              {st === "completed" ? <Check className="h-5 w-5" /> : locked ? <Lock className="h-4 w-4" /> : st === "current" ? <Play className="h-5 w-5 fill-current" /> : <Star className="h-5 w-5" />}
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate font-extrabold">{l.title}</p>
-                              <p className="text-xs text-muted">{locked ? "Selesaikan pelajaran sebelumnya" : `+${l.xp_reward} XP${progress[l.id]?.best_score ? ` · skor terbaik ${progress[l.id].best_score}%` : ""}`}</p>
-                            </div>
-                          </div>
+                        const score = progress[l.id]?.best_score;
+                        return (
+                          <li key={l.id} className="min-w-0">
+                            <Link href={`/lesson?id=${l.id}`}
+                              className={cn("press flex min-w-0 items-center gap-3 rounded-xl border-2 p-3",
+                                st === "completed" && "border-brand/40 bg-brand-soft",
+                                st === "current" && "border-brand bg-white shadow-[0_3px_0_#38a169]",
+                                st === "open" && "border-line bg-white shadow-[0_3px_0_#e5e7eb] hover:bg-slate-50")}>
+                              <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
+                                st === "open" ? "bg-slate-100 text-navy" : "bg-brand text-white")}>
+                                {st === "completed" ? <Check className="h-5 w-5" /> : st === "current" ? <Play className="h-5 w-5 fill-current" /> : <Star className="h-5 w-5" />}
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block break-words font-extrabold leading-snug">{l.title}</span>
+                                <span className="block text-xs text-muted">+{l.xp_reward} XP{score ? ` · skor terbaik ${score}%` : ""}</span>
+                              </span>
+                            </Link>
+                          </li>
                         );
-                        return <li key={l.id}>{locked ? <div aria-disabled="true">{inner}</div> : <Link href={`/lesson?id=${l.id}`}>{inner}</Link>}</li>;
                       })}
                     </ul>
                   </div>

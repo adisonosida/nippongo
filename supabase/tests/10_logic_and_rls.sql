@@ -260,57 +260,40 @@ begin
   raise notice 'OK 5: validasi input';
 end $$;
 
--- ===================================================================== 6: hati
+-- ===================================================================== 6: tanpa mekanisme nyawa
 do $$
 declare
   v_b uuid := 'b0000000-0000-4000-8000-000000000002';
   v_l1 uuid; v_l2 uuid;
-  r jsonb; s jsonb;
+  r jsonb;
 begin
   select l.id into v_l1 from public.lessons l join public.units u on u.id = l.unit_id where u.kind = 'hiragana' order by u.sort_order, l.sort_order limit 1;
   select l.id into v_l2 from public.lessons l join public.units u on u.id = l.unit_id where u.kind = 'hiragana' order by u.sort_order, l.sort_order offset 1 limit 1;
 
+  -- semua jawaban salah: tidak ada kegagalan karena hati habis
   perform set_config('request.jwt.claim.sub', v_b::text, true);
   set local role authenticated;
   r := public.submit_activity(gen_random_uuid(), 'lesson', v_l1, (select t.answers_for_lesson(v_l1, false)));
   reset role;
-  perform t.assert((r ->> 'failed')::boolean and not (r ->> 'passed')::boolean, 'semua salah → gagal');
-  perform t.assert((r ->> 'hearts')::int = 0 and (r ->> 'hearts_lost')::int = 5, 'lima hati habis tepat pada kesalahan ke-5: ' || r::text);
-  perform t.assert((r ->> 'total')::int = 5, 'pemrosesan berhenti saat hati habis (total=5)');
-  perform t.assert((r ->> 'xp_earned')::int = 0, 'gagal → 0 XP');
-  perform t.assert((select status from public.lesson_progress where user_id = v_b and lesson_id = v_l1) = 'in_progress', 'progres tetap in_progress');
-  perform t.assert((select profiles.hearts from public.profiles where id = v_b) = 0, 'hati tersimpan 0');
+  perform t.assert(not (r ->> 'failed')::boolean, 'tidak ada kegagalan karena hati: ' || r::text);
+  perform t.assert((r ->> 'hearts')::int = 5 and (r ->> 'hearts_lost')::int = 0, 'hati tidak berkurang');
+  perform t.assert((r ->> 'total')::int > 5, 'semua soal diproses (tidak berhenti pada kesalahan ke-5)');
+  perform t.assert((select profiles.hearts from public.profiles where id = v_b) = 5, 'hati tersimpan tetap 5');
 
-  -- tanpa hati tidak bisa mengerjakan pelajaran (ditolak & dicatat)
+  -- pelajaran berikutnya tidak pernah ditolak
   perform set_config('request.jwt.claim.sub', v_b::text, true);
   set local role authenticated;
-  r := public.submit_activity('33333333-3333-4333-8333-333333333333', 'lesson', v_l2, (select t.answers_for_lesson(v_l2, true)));
+  r := public.submit_activity(gen_random_uuid(), 'lesson', v_l2, (select t.answers_for_lesson(v_l2, true)));
   reset role;
-  perform t.assert((r ->> 'rejected')::boolean and r ->> 'reason' = 'no_hearts', 'tanpa hati ditolak');
-  perform t.assert((select status from public.offline_sync_logs where client_activity_id = '33333333-3333-4333-8333-333333333333') = 'rejected', 'penolakan dicatat di log');
+  perform t.assert(coalesce((r ->> 'rejected')::boolean, false) = false and (r ->> 'passed')::boolean, 'pelajaran tidak pernah ditolak');
 
-  -- pemulihan hati: 70 menit → +2
-  update public.profiles set hearts_updated_at = now() - interval '70 minutes' where id = v_b;
-  perform set_config('request.jwt.claim.sub', v_b::text, true);
-  set local role authenticated;
-  s := public.get_my_stats();
-  reset role;
-  perform t.assert((s ->> 'hearts')::int = 2, 'pulih 2 hati setelah 70 menit; dapat ' || (s ->> 'hearts'));
-
-  update public.profiles set hearts_updated_at = now() - interval '10 hours' where id = v_b;
-  perform set_config('request.jwt.claim.sub', v_b::text, true);
-  set local role authenticated;
-  s := public.get_my_stats();
-  reset role;
-  perform t.assert((s ->> 'hearts')::int = 5, 'hati tidak melebihi 5');
-
-  -- mode latihan: tidak mengurangi hati, XP kecil
+  -- mode latihan: hati aman, XP kecil
   perform set_config('request.jwt.claim.sub', v_b::text, true);
   set local role authenticated;
   r := public.submit_activity(gen_random_uuid(), 'practice', null, (select t.answers_for_lesson(v_l1, false)));
   reset role;
-  perform t.assert((r ->> 'hearts_lost')::int = 0 and (r ->> 'hearts')::int = 5 and (r ->> 'xp_earned')::int = 0, 'latihan salah: hati aman, 0 XP');
-  raise notice 'OK 6: hati';
+  perform t.assert((r ->> 'hearts_lost')::int = 0 and (r ->> 'hearts')::int = 5 and (r ->> 'xp_earned')::int = 0, 'latihan salah: 0 XP');
+  raise notice 'OK 6: tanpa nyawa';
 end $$;
 
 -- ===================================================================== 7: latihan (cap XP & pemulihan hati)
@@ -328,7 +311,7 @@ begin
   set local role authenticated;
   r := public.submit_activity(gen_random_uuid(), 'practice', null, v_ans);
   reset role;
-  perform t.assert((r ->> 'heart_refilled')::boolean and (r ->> 'hearts')::int = 3, 'latihan ≥80% memulihkan 1 hati');
+  perform t.assert(not (r ->> 'heart_refilled')::boolean and (r ->> 'hearts')::int = 5, 'latihan: tidak ada mekanisme hati');
   perform t.assert((r ->> 'xp_earned')::int = (r ->> 'correct')::int, 'latihan: 1 XP/benar');
 
   for i in 1..4 loop
@@ -338,7 +321,7 @@ begin
     reset role;
   end loop;
   perform t.assert((select coalesce(sum(amount), 0) from public.user_xp where user_id = v_c and source = 'practice') = 30, 'XP latihan dibatasi 30 per hari');
-  perform t.assert((select hearts from public.profiles where id = v_c) = 5, 'hati pulih sampai 5');
+  perform t.assert((select count(*) from public.user_xp where user_id = v_c and source = 'heart_refill') = 0, 'tidak ada pemulihan hati');
   raise notice 'OK 7: mode latihan';
 end $$;
 

@@ -20,24 +20,24 @@ export function orderLessons(courses: Course[], units: Unit[], lessons: Lesson[]
   return out;
 }
 
-export type LessonState = "completed" | "current" | "open" | "locked";
+export type LessonState = "completed" | "current" | "open";
 
 /**
- * Kunci pelajaran hanyalah panduan UX (bukan keamanan): pelajaran terbuka jika pelajaran sebelumnya
- * selesai, atau jika pelajaran setelahnya sudah pernah diselesaikan (tidak dikunci ulang).
+ * Semua pelajaran selalu terbuka (tidak ada penguncian level). Status hanya penanda UX:
+ * "completed" = sudah selesai, "current" = pelajaran berikutnya yang disarankan di tiap kursus,
+ * "open" = bebas dipilih kapan saja (mis. level yang lebih sulit).
  */
 export function lessonStates(ordered: OrderedLesson[], progress: Record<string, LessonProgress>): Record<string, LessonState> {
   const done = (id: string) => progress[id]?.status === "completed";
   const states: Record<string, LessonState> = {};
-  // Setiap kursus (N5, N4, …) punya urutan sendiri: pelajar yang sudah menguasai N5 boleh langsung memulai N4.
+  // Setiap kursus (N5, N4, …) punya urutan saran sendiri.
   const byCourse = new Map<string, OrderedLesson[]>();
   for (const l of ordered) byCourse.set(l.course.id, [...(byCourse.get(l.course.id) ?? []), l]);
   for (const list of byCourse.values()) {
-    const lastDone = list.reduce((m, l, i) => (done(l.id) ? i : m), -1);
+    const firstTodo = list.findIndex((l) => !done(l.id));
     list.forEach((l, i) => {
       if (done(l.id)) states[l.id] = "completed";
-      else if (i <= lastDone + 1) states[l.id] = i === lastDone + 1 ? "current" : "open";
-      else states[l.id] = "locked";
+      else states[l.id] = i === firstTodo ? "current" : "open";
     });
   }
   return states;

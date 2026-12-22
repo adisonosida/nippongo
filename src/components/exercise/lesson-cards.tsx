@@ -11,7 +11,7 @@ function CardView({ c, showRomaji }: { c: LessonCard; showRomaji: boolean }) {
     case "char":
       return (
         <div className="text-center">
-          <p className="jp text-8xl font-black text-navy sm:text-9xl">{c.jp}</p>
+          <p className="jp text-7xl font-black text-navy min-[400px]:text-8xl sm:text-9xl">{c.jp}</p>
           {showRomaji && <p className="mt-3 text-3xl font-extrabold text-brand-dark">{c.romaji}</p>}
           {c.note && <p className="mt-2 text-sm text-muted">{c.note}</p>}
           <div className="mt-4"><SpeakButton text={c.jp} className="mx-auto h-11 w-11" /></div>
@@ -34,7 +34,7 @@ function CardView({ c, showRomaji }: { c: LessonCard; showRomaji: boolean }) {
     case "kanji":
       return (
         <div className="text-center">
-          <p className="jp text-8xl font-black">{c.jp}</p>
+          <p className="jp text-7xl font-black min-[400px]:text-8xl">{c.jp}</p>
           <p className="mt-2 text-2xl font-extrabold">{c.meaning}</p>
           <dl className="mx-auto mt-3 grid max-w-xs grid-cols-2 gap-2 text-left text-sm">
             <div className="rounded-xl bg-cream p-2"><dt className="text-xs font-bold text-muted">On&apos;yomi</dt><dd className="jp font-bold">{c.onyomi || "—"}</dd></div>
@@ -88,7 +88,7 @@ export function LessonCards({ cards, showRomaji, onDone }: { cards: LessonCard[]
           ? <Button className="flex-1" onClick={onDone}>Mulai latihan</Button>
           : <Button className="flex-1" onClick={() => setI((x) => x + 1)}>Berikutnya <ChevronRight className="h-5 w-5" /></Button>}
       </div>
-      {!last && <button onClick={onDone} className="mt-3 text-sm font-bold text-muted underline">Lewati materi</button>}
+      {!last && <button onClick={onDone} className="press-flat mx-auto mt-3 min-h-11 rounded-xl px-4 text-sm font-bold text-muted underline hover:bg-slate-100">Lewati materi</button>}
     </div>
   );
 }

@@ -2,14 +2,14 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Flame, Heart, LogOut, Menu, Zap, ShieldCheck, X } from "lucide-react";
+import { Flame, LogOut, Menu, Zap, ShieldCheck, X } from "lucide-react";
 import { useAuth } from "@/lib/auth/auth-context";
 import { ADMIN_NAV, BOTTOM_NAV, USER_NAV, type NavItem } from "./nav";
 import { Brand } from "./brand";
 import { SyncBadge } from "@/components/shared/sync-badge";
 import { InstallButton } from "@/components/shared/install-button";
 import { PageSkeleton } from "@/components/ui/misc";
-import { useStats, useHearts } from "@/hooks/use-profile-data";
+import { useStats } from "@/hooks/use-profile-data";
 import { cn } from "@/lib/utils/cn";
 
 function NavList({ items, pathname, onNavigate }: { items: NavItem[]; pathname: string; onNavigate?: () => void }) {
@@ -19,7 +19,7 @@ function NavList({ items, pathname, onNavigate }: { items: NavItem[]; pathname: 
         const active = it.href === "/admin" || it.href === "/dashboard" ? pathname === it.href : pathname.startsWith(it.href);
         return (
           <Link key={it.href} href={it.href} onClick={onNavigate} aria-current={active ? "page" : undefined}
-            className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition-colors",
+            className={cn("press-flat flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition-colors active:bg-slate-200",
               active ? "bg-brand-soft text-brand-dark" : "text-navy/80 hover:bg-slate-100")}>
             <it.icon className="h-5 w-5 shrink-0" />
             <span className="truncate">{it.label}</span>
@@ -32,13 +32,11 @@ function NavList({ items, pathname, onNavigate }: { items: NavItem[]; pathname: 
 
 function StatChips() {
   const { stats } = useStats();
-  const h = useHearts(stats);
   if (!stats) return null;
   return (
-    <div className="flex items-center gap-2 text-sm font-extrabold">
+    <div className="flex items-center gap-1.5 text-sm font-extrabold sm:gap-2">
       <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-1 text-orange-600" title="Streak harian"><Flame className="h-4 w-4" />{stats.streak}</span>
       <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-amber-600" title="Total XP"><Zap className="h-4 w-4" />{stats.total_xp}</span>
-      <span className="inline-flex items-center gap-1 rounded-full bg-sakura-soft px-2.5 py-1 text-sakura" title="Hati"><Heart className="h-4 w-4 fill-current" />{h.hearts}</span>
     </div>
   );
 }
@@ -91,11 +89,11 @@ export function AppShell({ children, mode }: { children: React.ReactNode; mode: 
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-line bg-white/90 px-3 py-2.5 backdrop-blur safe-top sm:px-5">
-          <div className="flex items-center gap-2">
-            <button className="rounded-xl p-2 hover:bg-slate-100 lg:hidden" aria-label="Buka menu" onClick={() => setDrawer(true)}><Menu className="h-6 w-6" /></button>
+          <div className="flex shrink-0 items-center gap-2">
+            <button className="press flex h-11 w-11 items-center justify-center rounded-xl hover:bg-slate-100 lg:hidden" aria-label="Buka menu" onClick={() => setDrawer(true)}><Menu className="h-6 w-6" /></button>
             <Brand href={mode === "admin" ? "/admin" : "/dashboard"} className="lg:hidden [&_span]:hidden sm:[&_span]:inline" />
           </div>
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 items-center justify-end gap-2">
             {mode === "user" && <StatChips />}
             <SyncBadge className="hidden sm:inline-flex" />
           </div>
@@ -108,19 +106,19 @@ export function AppShell({ children, mode }: { children: React.ReactNode; mode: 
         {/* Navigasi bawah mobile */}
         {mode === "user" && (
           <nav aria-label="Navigasi bawah" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white safe-bottom lg:hidden">
-            <ul className="mx-auto grid max-w-md grid-cols-5">
+            <ul className="mx-auto grid w-full max-w-xl grid-cols-5">
               {BOTTOM_NAV.map((it) => {
                 const active = pathname.startsWith(it.href);
                 return (
                   <li key={it.href}>
-                    <Link href={it.href} aria-current={active ? "page" : undefined} className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold", active ? "text-brand-dark" : "text-muted")}>
-                      <it.icon className={cn("h-6 w-6", active && "fill-brand-soft")} />{it.label}
+                    <Link href={it.href} aria-current={active ? "page" : undefined} className={cn("press-flat flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 text-[11px] font-bold transition-colors active:bg-slate-100", active ? "text-brand-dark" : "text-muted")}>
+                      <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active && "bg-brand-soft")}><it.icon className="h-6 w-6" /></span><span className="max-w-full truncate">{it.label}</span>
                     </Link>
                   </li>
                 );
               })}
               <li>
-                <button onClick={() => setDrawer(true)} className="flex w-full flex-col items-center gap-0.5 py-2 text-[11px] font-bold text-muted"><Menu className="h-6 w-6" />Lainnya</button>
+                <button onClick={() => setDrawer(true)} className="press-flat flex min-h-14 w-full min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 text-[11px] font-bold text-muted transition-colors active:bg-slate-100"><span className="flex h-7 w-12 items-center justify-center"><Menu className="h-6 w-6" /></span>Lainnya</button>
               </li>
             </ul>
           </nav>
@@ -134,7 +132,7 @@ export function AppShell({ children, mode }: { children: React.ReactNode; mode: 
           <div className="anim-slide absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white p-4 safe-top safe-bottom">
             <div className="mb-3 flex items-center justify-between">
               <Brand href={mode === "admin" ? "/admin" : "/dashboard"} />
-              <button onClick={() => setDrawer(false)} aria-label="Tutup menu" className="rounded-lg p-2 hover:bg-slate-100"><X className="h-5 w-5" /></button>
+              <button onClick={() => setDrawer(false)} aria-label="Tutup menu" className="press flex h-11 w-11 items-center justify-center rounded-xl hover:bg-slate-100"><X className="h-5 w-5" /></button>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto"><NavList items={items} pathname={pathname} onNavigate={() => setDrawer(false)} /></div>
             <div className="mt-3 space-y-2 border-t border-line pt-3">

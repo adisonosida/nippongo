@@ -3,7 +3,6 @@ import * as React from "react";
 import { getSupabase } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/auth/auth-context";
 import { metaGet, metaSet } from "@/lib/offline/user-store";
-import { computeHearts } from "@/lib/gamification";
 import type { MyStats, LessonProgress } from "@/types/db";
 import { SYNC_EVENT } from "@/lib/offline/sync";
 
@@ -44,17 +43,6 @@ export function useStats() {
   }, [load]);
 
   return { stats, loading, error, stale, reload: load };
-}
-
-/** Hati saat ini (dihitung ulang tiap menit dari data server). */
-export function useHearts(stats: MyStats | null) {
-  const [now, setNow] = React.useState(() => new Date());
-  React.useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 30000);
-    return () => clearInterval(t);
-  }, []);
-  if (!stats) return { hearts: 5, nextHeartInMs: 0 };
-  return computeHearts(stats.hearts, stats.hearts_updated_at, now);
 }
 
 export function useLessonProgress() {

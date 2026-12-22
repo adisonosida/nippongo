@@ -5,10 +5,9 @@ import { ArrowRight, Flame, RotateCcw, Target, Zap, CloudOff, CheckCircle2, Circ
 import { Card, CardTitle } from "@/components/ui/card";
 import { Progress, PageSkeleton, ErrorState, PageHeader, Badge } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
-import { HeartsRow } from "@/components/shared/hearts-panel";
 import { InstallButton } from "@/components/shared/install-button";
 import { useAuth } from "@/lib/auth/auth-context";
-import { useStats, useHearts, useLessonProgress } from "@/hooks/use-profile-data";
+import { useStats, useLessonProgress } from "@/hooks/use-profile-data";
 import { useQuery } from "@/hooks/use-query";
 import { getPath } from "@/services/content";
 import { nextLesson, orderLessons } from "@/lib/path";
@@ -21,7 +20,6 @@ const DAY = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 export default function DashboardPage() {
   const { profile } = useAuth();
   const { stats, loading, error, stale, reload } = useStats();
-  const hearts = useHearts(stats);
   const { progress } = useLessonProgress();
   const path = useQuery(getPath, []);
   const sync = useSyncStatus();
@@ -55,20 +53,19 @@ export default function DashboardPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-xs font-extrabold uppercase tracking-wider text-brand-dark">Lanjutkan belajar</p>
-              <p className="mt-1 truncate text-xl font-black">{next.title}</p>
+              <p className="mt-1 break-words text-xl font-black">{next.title}</p>
               <p className="text-sm text-muted">{next.unit.title}</p>
             </div>
-            <Button asChild size="lg"><Link href={`/lesson?id=${next.id}`}>Mulai <ArrowRight className="h-5 w-5" /></Link></Button>
+            <Button asChild size="lg" className="w-full sm:w-auto"><Link href={`/lesson?id=${next.id}`}>Mulai <ArrowRight className="h-5 w-5" /></Link></Button>
           </div>
         ) : (
           <div><p className="text-xl font-black">🎉 Semua pelajaran yang tersedia selesai!</p><p className="text-sm text-muted">Pertahankan dengan Ulasan harian dan Latihan.</p></div>
         )}
       </Card>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
         <Card><div className="flex items-center gap-3"><Flame className="h-9 w-9 text-orange-500" /><div><p className="text-3xl font-black">{stats.streak}</p><p className="text-xs font-bold text-muted">hari beruntun{stats.streak > 0 && !stats.streak_active_today ? " · belajar hari ini!" : ""}</p></div></div></Card>
         <Card><div className="flex items-center gap-3"><Zap className="h-9 w-9 text-amber-500" /><div><p className="text-3xl font-black">{stats.total_xp}</p><p className="text-xs font-bold text-muted">total XP · Level {lv.level}</p></div></div><Progress value={lv.progress * 100} className="mt-3 h-2" label="Level" /></Card>
-        <Card><p className="text-xs font-bold text-muted">Hati</p><div className="mt-1"><HeartsRow hearts={hearts.hearts} nextHeartInMs={hearts.nextHeartInMs} /></div></Card>
         <Card>
           <Link href="/review" className="flex items-center gap-3"><RotateCcw className="h-9 w-9 text-brand" /><div><p className="text-3xl font-black">{stats.due_reviews}</p><p className="text-xs font-bold text-muted">kartu perlu diulas</p></div></Link>
         </Card>

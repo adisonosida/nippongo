@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Heart, Loader2, X, XCircle, WifiOff, Zap, Flame, Trophy, RotateCcw } from "lucide-react";
+import { CheckCircle2, Loader2, X, XCircle, WifiOff, Zap, Flame, Trophy, Target } from "lucide-react";
 import type { ExerciseWithOptions, ActivityResult } from "@/types/db";
 import type { LessonCard } from "@/types/content";
 import { EXERCISE_TYPES } from "@/types/content";
@@ -12,13 +12,14 @@ import { LessonCards } from "./lesson-cards";
 import { ArrangeInput, ChoiceInput, MatchInput, TypingInput } from "./inputs";
 import { SpeakButton } from "@/components/shared/speak-button";
 import { checkAnswerLocal, correctAnswerText, type AnswerPayload } from "@/lib/exercise/check";
-import { estimateLessonXp, MAX_HEARTS, PRACTICE_DAILY_CAP, XP_PER_CORRECT_PRACTICE } from "@/lib/gamification";
+import { estimateLessonXp, PRACTICE_DAILY_CAP, XP_PER_CORRECT_PRACTICE } from "@/lib/gamification";
 import { submitLessonOrPractice } from "@/services/activity";
 import { useAuth } from "@/lib/auth/auth-context";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils/cn";
 import { speak } from "@/lib/tts";
 import { playTone } from "@/lib/sfx";
+import { haptic } from "@/lib/haptic";
 
 interface Props {
   exercises: ExerciseWithOptions[];
@@ -27,7 +28,6 @@ interface Props {
   title: string;
   cards?: LessonCard[];
   xpReward?: number;
-  initialHearts: number;
   showRomaji: boolean;
   soundEnabled: boolean;
   ttsEnabled: boolean;
@@ -48,7 +48,6 @@ export function ExercisePlayer(p: Props) {
   const [idx, setIdx] = React.useState(0);
   const [answer, setAnswer] = React.useState<AnswerPayload | null>(null);
   const [checked, setChecked] = React.useState<null | { correct: boolean }>(null);
-  const [hearts, setHearts] = React.useState(p.initialHearts);
   const [recorded, setRecorded] = React.useState<Recorded[]>([]);
   const [confirmExit, setConfirmExit] = React.useState(false);
   const [outcome, setOutcome] = React.useState<{ result?: ActivityResult; queued: boolean; correct: number; wrong: number; failed: boolean; estimate: number; passed: boolean } | null>(null);
@@ -115,15 +114,13 @@ export function ExercisePlayer(p: Props) {
     const correct = checkAnswerLocal(ex, answer);
     setChecked({ correct });
     if (p.soundEnabled) playTone(correct ? "ok" : "bad");
-    if (!correct && p.mode === "lesson") setHearts((h) => Math.max(0, h - 1));
+    haptic(correct ? "ok" : "bad");
   };
 
   const next = () => {
     if (!ex || !answer || !checked) return;
     const rec = [...recorded, { exercise_id: ex.id, answer, correct: checked.correct }];
     setRecorded(rec);
-    const outOfHearts = p.mode === "lesson" && hearts <= 0;
-    if (outOfHearts) return void finish(rec, true);
     if (idx + 1 >= total) return void finish(rec, false);
     setIdx(idx + 1);
     setAnswer(null);
@@ -175,16 +172,12 @@ export function ExercisePlayer(p: Props) {
   const lockInputs = !!checked;
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-7rem)] w-full max-w-2xl flex-col">
+    <div className="mx-auto flex min-h-[calc(100dvh-9rem)] w-full max-w-2xl flex-col lg:min-h-[calc(100dvh-7rem)]">
       {/* header latihan */}
       <div className="mb-4 flex items-center gap-3">
-        <button onClick={() => setConfirmExit(true)} aria-label="Keluar dari latihan" className="rounded-lg p-2 hover:bg-slate-100"><X className="h-6 w-6" /></button>
+        <button onClick={() => setConfirmExit(true)} aria-label="Keluar dari latihan" className="press flex h-11 w-11 shrink-0 items-center justify-center rounded-xl hover:bg-slate-100"><X className="h-6 w-6" /></button>
         <Progress value={((idx + (checked ? 1 : 0)) / total) * 100} className="flex-1" label="Kemajuan latihan" />
-        {p.mode === "lesson" && (
-          <span className={cn("inline-flex items-center gap-1 font-extrabold text-sakura", checked && !checked.correct && "anim-heart")} aria-label={`${hearts} hati`}>
-            <Heart className="h-6 w-6 fill-current" />{hearts}
-          </span>
-        )}
+        <span className="shrink-0 text-sm font-extrabold tabular-nums text-muted" aria-label={`Soal ${idx + 1} dari ${total}`}>{idx + 1}/{total}</span>
       </div>
 
       {submitError && <p role="alert" className="mb-3 rounded-xl bg-sakura-soft p-3 text-sm font-semibold text-sakura">{submitError}</p>}
@@ -192,10 +185,10 @@ export function ExercisePlayer(p: Props) {
       {/* soal */}
       <div key={ex.id} className="anim-slide flex-1">
         <p className="mb-1 text-xs font-extrabold uppercase tracking-wider text-brand-dark">{typeLabel}</p>
-        <h2 className="jp whitespace-pre-line text-xl font-black leading-snug sm:text-2xl">{ex.prompt}</h2>
+        <h2 className="jp whitespace-pre-line break-words text-xl font-black leading-snug sm:text-2xl">{ex.prompt}</h2>
         {ex.audio_text && (
           <div className="my-5 flex justify-center">
-            <button onClick={() => speak(ex.audio_text!)} className="flex h-20 w-20 items-center justify-center rounded-full bg-brand text-white shadow-[0_4px_0_#2f855a] active:translate-y-1" aria-label="Putar audio">
+            <button onClick={() => { haptic("tap"); speak(ex.audio_text!); }} className="press flex h-20 w-20 items-center justify-center rounded-full bg-brand text-white shadow-[0_4px_0_#2f855a]" aria-label="Putar audio">
               <SpeakIcon />
             </button>
           </div>
@@ -203,7 +196,7 @@ export function ExercisePlayer(p: Props) {
         {ex.prompt_extra && (
           ex.prompt_extra.length > 18 || ex.prompt_extra.includes("\n")
             ? <p className="jp my-3 whitespace-pre-line rounded-2xl bg-cream p-4 text-base leading-relaxed">{ex.prompt_extra}</p>
-            : <p className="jp my-4 text-center text-6xl font-black">{ex.prompt_extra}</p>
+            : <p className="jp my-4 text-center text-5xl font-black sm:text-6xl">{ex.prompt_extra}</p>
         )}
         <div className="mt-4">
           {ex.input_mode === "choice" && (
@@ -224,7 +217,7 @@ export function ExercisePlayer(p: Props) {
       </div>
 
       {/* bilah umpan balik / tombol periksa */}
-      <div className={cn("-mx-4 mt-6 border-t-2 px-4 py-4 sm:-mx-6 sm:px-6", checked ? (checked.correct ? "border-brand bg-brand-soft" : "border-sakura bg-sakura-soft") : "border-line bg-white")}>
+      <div className={cn("sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 -mx-4 mt-6 border-t-2 px-4 py-3 sm:-mx-6 sm:px-6 sm:py-4 lg:bottom-0", checked ? (checked.correct ? "border-brand bg-brand-soft" : "border-sakura bg-sakura-soft") : "border-line bg-white")}>
         {checked ? (
           <div className="anim-pop mx-auto max-w-2xl">
             <div className="flex items-start gap-3">
@@ -237,12 +230,12 @@ export function ExercisePlayer(p: Props) {
               </div>
             </div>
             <Button className="mt-3 w-full" variant={checked.correct ? "primary" : "danger"} size="lg" onClick={next}>
-              {p.mode === "lesson" && hearts <= 0 ? "Lihat hasil" : idx + 1 >= total ? "Selesai" : "Lanjut"}
+              {idx + 1 >= total ? "Selesai" : "Lanjut"}
             </Button>
           </div>
         ) : (
           <div className="mx-auto max-w-2xl">
-            <Button className="w-full" size="lg" disabled={!ready} onClick={check}>Periksa</Button>
+            <Button className="w-full" size="lg" disabled={!ready} onClick={check}>{ready ? "Periksa" : "Pilih jawaban dulu"}</Button>
           </div>
         )}
       </div>
@@ -271,28 +264,22 @@ function ResultScreen({ p, outcome, seconds, onExit, onNext }: {
   p: Props; seconds: number; onExit: () => void; onNext?: () => void;
   outcome: { result?: ActivityResult; queued: boolean; correct: number; wrong: number; failed: boolean; estimate: number; passed: boolean };
 }) {
-  const router = useRouter();
   const r = outcome.result;
   const total = outcome.correct + outcome.wrong;
   const pct = total ? Math.round((outcome.correct / total) * 100) : 0;
-  const failed = outcome.failed;
   const xp = r ? (r.xp_earned ?? 0) : outcome.estimate;
   return (
     <div className="anim-pop mx-auto flex min-h-[70dvh] max-w-md flex-col items-center justify-center gap-4 text-center">
-      <div className={cn("flex h-24 w-24 items-center justify-center rounded-full", failed ? "bg-sakura-soft text-sakura" : "bg-brand-soft text-brand-dark")}>
-        {failed ? <Heart className="h-12 w-12" /> : <Trophy className="h-12 w-12" />}
+      <div className="flex h-24 w-24 items-center justify-center rounded-full bg-brand-soft text-brand-dark">
+        <Trophy className="h-12 w-12" />
       </div>
-      <h1 className="text-3xl font-black">{failed ? "Hati habis" : p.mode === "lesson" ? "Pelajaran selesai!" : "Latihan selesai!"}</h1>
-      <p className="text-muted">
-        {failed
-          ? "Anda kehabisan hati. Hati pulih 1 setiap 30 menit, atau selesaikan sesi Latihan untuk memulihkannya."
-          : `${outcome.correct} dari ${total} jawaban benar (${pct}%) dalam ${Math.max(1, Math.round(seconds / 60))} menit.`}
-      </p>
+      <h1 className="text-2xl font-black sm:text-3xl">{p.mode === "lesson" ? "Pelajaran selesai!" : "Latihan selesai!"}</h1>
+      <p className="text-muted">{`${outcome.correct} dari ${total} jawaban benar (${pct}%) dalam ${Math.max(1, Math.round(seconds / 60))} menit.`}</p>
 
-      <div className="grid w-full grid-cols-3 gap-3">
+      <div className="grid w-full grid-cols-3 gap-2 sm:gap-3">
         <div className="rounded-2xl bg-amber-50 p-3"><Zap className="mx-auto h-6 w-6 text-amber-500" /><p className="mt-1 text-2xl font-black">{outcome.queued ? "~" : "+"}{xp}</p><p className="text-xs font-bold text-muted">XP</p></div>
         <div className="rounded-2xl bg-brand-soft p-3"><CheckCircle2 className="mx-auto h-6 w-6 text-brand" /><p className="mt-1 text-2xl font-black">{pct}%</p><p className="text-xs font-bold text-muted">Akurasi</p></div>
-        <div className="rounded-2xl bg-sakura-soft p-3"><Heart className="mx-auto h-6 w-6 fill-current text-sakura" /><p className="mt-1 text-2xl font-black">{r?.hearts ?? "-"}{r ? `/${MAX_HEARTS}` : ""}</p><p className="text-xs font-bold text-muted">Hati</p></div>
+        <div className="rounded-2xl bg-sky-50 p-3"><Target className="mx-auto h-6 w-6 text-sky-600" /><p className="mt-1 text-2xl font-black">{outcome.correct}/{total}</p><p className="text-xs font-bold text-muted">Benar</p></div>
       </div>
 
       {outcome.queued && (
@@ -302,7 +289,6 @@ function ResultScreen({ p, outcome, seconds, onExit, onNext }: {
         </div>
       )}
       {r?.first_completion === false && r.passed && <p className="text-sm text-muted">Pelajaran ini sudah pernah selesai, jadi XP yang diberikan 25%.</p>}
-      {r?.heart_refilled && <p className="rounded-xl bg-sakura-soft px-3 py-2 text-sm font-bold text-sakura">❤️ +1 hati dipulihkan berkat latihan Anda!</p>}
       {!!r?.streak && <p className="inline-flex items-center gap-1.5 font-extrabold text-orange-600"><Flame className="h-5 w-5" /> Streak {r.streak} hari</p>}
 
       {!!r?.achievements?.length && (
@@ -320,8 +306,7 @@ function ResultScreen({ p, outcome, seconds, onExit, onNext }: {
       ))}
 
       <div className="flex w-full flex-col gap-2">
-        {!failed && onNext && <Button size="lg" onClick={onNext}>Pelajaran berikutnya</Button>}
-        {failed && <Button size="lg" onClick={() => router.push("/practice")}><RotateCcw className="h-5 w-5" /> Latihan untuk pulihkan hati</Button>}
+        {onNext && <Button size="lg" onClick={onNext}>Pelajaran berikutnya</Button>}
         <Button size="lg" variant="outline" onClick={onExit}>Kembali</Button>
       </div>
     </div>

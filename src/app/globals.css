@@ -37,6 +37,21 @@ body {
 * { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
 :focus-visible { outline: 3px solid color-mix(in srgb, var(--color-brand) 55%, white); outline-offset: 2px; border-radius: 6px; }
 button, a, [role="button"] { touch-action: manipulation; }
+button:not(:disabled), [role="button"], summary { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+
+/* Teks & elemen tidak boleh melebihi lebar layar */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: clip; }
+img, svg, video, canvas { max-width: 100%; }
+main, section, article, li, .min-w-0 { min-width: 0; }
+h1, h2, h3, p { overflow-wrap: anywhere; }
+
+/* Umpan balik tombol: terangkat saat hover (perangkat dengan mouse), menekan saat disentuh/diklik */
+.press { transition: transform .14s cubic-bezier(.2,.8,.2,1), box-shadow .14s ease, background-color .18s ease, border-color .18s ease, filter .18s ease, opacity .18s ease; }
+@media (hover: hover) { .press:not(:disabled):hover { transform: translateY(-1px); } }
+.press:not(:disabled):active { transform: translateY(3px) scale(.985); box-shadow: none !important; transition-duration: .05s; }
+.press-flat:not(:disabled):hover, .press-flat:not(:disabled):active, .press-none:not(:disabled):hover, .press-none:not(:disabled):active { transform: none; }
+.press-flat:not(:disabled):active { background-color: rgb(226 232 240); }
 
 /* Ruang aman perangkat berponi pada layar penuh PWA */
 .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }

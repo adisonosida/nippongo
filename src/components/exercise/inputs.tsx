@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { cn } from "@/lib/utils/cn";
+import { haptic } from "@/lib/haptic";
 import type { ExerciseOption } from "@/types/db";
 import type { ArrangeAnswer, ChoiceAnswer, MatchAnswer, TypingAnswer } from "@/lib/exercise/check";
 
@@ -22,7 +23,7 @@ export function ChoiceInput({ options, value, onChange, disabled, revealed, corr
 
   const long = options.some((o) => o.label.length > 14);
   return (
-    <div role="radiogroup" className={cn("grid gap-3", long ? "grid-cols-1" : "grid-cols-2")}>
+    <div role="radiogroup" className={cn("grid gap-3", long ? "grid-cols-1" : "grid-cols-1 min-[360px]:grid-cols-2")}>
       {options.map((o, i) => {
         const selected = value?.option_id === o.id;
         const isRight = revealed && correctOptionIds?.has(o.id);
@@ -33,9 +34,9 @@ export function ChoiceInput({ options, value, onChange, disabled, revealed, corr
             role="radio"
             aria-checked={selected}
             disabled={disabled}
-            onClick={() => onChange({ option_id: o.id })}
+            onClick={() => { haptic("tap"); onChange({ option_id: o.id }); }}
             className={cn(
-              "jp flex min-h-14 items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left text-lg font-bold shadow-[0_3px_0_#e5e7eb] transition-all active:translate-y-[2px] active:shadow-none",
+              "press jp flex min-h-14 min-w-0 items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left text-lg font-bold shadow-[0_3px_0_#e5e7eb]",
               selected && !revealed && "border-brand bg-brand-soft shadow-[0_3px_0_#38a169]",
               !selected && !isRight && "border-line bg-white hover:bg-slate-50",
               isRight && "border-brand bg-brand-soft shadow-[0_3px_0_#38a169]",
@@ -72,7 +73,7 @@ export function TypingInput({ value, onChange, disabled, onSubmit, placeholder }
         spellCheck={false}
         aria-label="Jawaban Anda"
         placeholder={placeholder ?? "Ketik jawaban…"}
-        className="jp h-14 w-full rounded-2xl border-2 border-line bg-white px-4 text-xl font-bold focus:border-brand focus:outline-none disabled:bg-slate-100"
+        className="jp h-14 w-full min-w-0 rounded-2xl border-2 border-line bg-white px-4 text-xl font-bold transition-colors focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15 disabled:bg-slate-100"
       />
       <p className="mt-2 text-xs text-muted">Gunakan keyboard Jepang (IME) atau ketik romaji sesuai soal. Spasi dan tanda baca diabaikan.</p>
     </div>
@@ -98,16 +99,16 @@ export function ArrangeInput({ options, onChange, disabled }: Pick<Common, "disa
       <div aria-label="Jawaban Anda" className="jp flex min-h-16 flex-wrap items-center gap-2 rounded-2xl border-2 border-dashed border-line bg-white p-3">
         {chosen.length === 0 && <span className="text-sm text-muted">Ketuk kata di bawah untuk menyusun kalimat…</span>}
         {chosen.map((id) => (
-          <button key={id} disabled={disabled} onClick={() => update(chosen.filter((x) => x !== id))}
-            className="rounded-xl border-2 border-brand bg-brand-soft px-3 py-2 text-lg font-bold" aria-label={`Hapus ${byId.get(id)!.label}`}>
+          <button key={id} disabled={disabled} onClick={() => { haptic("tap"); update(chosen.filter((x) => x !== id)); }}
+            className="press min-h-11 rounded-xl border-2 border-brand bg-brand-soft px-3 py-2 text-lg font-bold" aria-label={`Hapus ${byId.get(id)!.label}`}>
             {byId.get(id)!.label}
           </button>
         ))}
       </div>
       <div className="jp flex flex-wrap gap-2">
         {remaining.map((o) => (
-          <button key={o.id} disabled={disabled} onClick={() => update([...chosen, o.id])}
-            className="rounded-xl border-2 border-line bg-white px-3 py-2 text-lg font-bold shadow-[0_3px_0_#e5e7eb] active:translate-y-[2px] active:shadow-none">
+          <button key={o.id} disabled={disabled} onClick={() => { haptic("tap"); update([...chosen, o.id]); }}
+            className="press min-h-11 rounded-xl border-2 border-line bg-white px-3 py-2 text-lg font-bold shadow-[0_3px_0_#e5e7eb]">
             {o.label}
           </button>
         ))}
@@ -132,11 +133,13 @@ export function MatchInput({ options, value, onChange, disabled, revealed }: Pic
 
   const tapLeft = (id: string) => {
     if (disabled) return;
+    haptic("tap");
     if (pairOfLeft(id)) { onChange({ pairs: pairs.filter((p) => p[0] !== id) }); setSelL(null); return; }
     setSelL(id);
   };
   const tapRight = (id: string) => {
     if (disabled) return;
+    haptic("tap");
     const existing = pairOfRight(id);
     if (existing) { onChange({ pairs: pairs.filter((p) => p[1] !== id) }); return; }
     if (!selL) return;
@@ -152,7 +155,7 @@ export function MatchInput({ options, value, onChange, disabled, revealed }: Pic
             const p = pairOfLeft(o.id);
             return (
               <button key={o.id} disabled={disabled} onClick={() => tapLeft(o.id)} aria-pressed={selL === o.id || !!p}
-                className={cn("jp min-h-12 w-full break-words rounded-xl border-2 px-3 py-2 text-base font-bold", p ? colorOf(idxOfLeft(o.id)) : selL === o.id ? "border-brand bg-brand-soft" : "border-line bg-white")}>
+                className={cn("press jp min-h-12 w-full break-words rounded-xl border-2 px-3 py-2 text-base font-bold", p ? colorOf(idxOfLeft(o.id)) : selL === o.id ? "border-brand bg-brand-soft" : "border-line bg-white")}>
                 {o.label}
               </button>
             );
@@ -163,7 +166,7 @@ export function MatchInput({ options, value, onChange, disabled, revealed }: Pic
             const p = pairOfRight(o.id);
             return (
               <button key={o.id} disabled={disabled} onClick={() => tapRight(o.id)} aria-pressed={!!p}
-                className={cn("jp min-h-12 w-full break-words rounded-xl border-2 px-3 py-2 text-base font-bold", p ? colorOf(idxOfLeft(p[0])) : "border-line bg-white")}>
+                className={cn("press jp min-h-12 w-full break-words rounded-xl border-2 px-3 py-2 text-base font-bold", p ? colorOf(idxOfLeft(p[0])) : "border-line bg-white")}>
                 {o.label}
               </button>
             );
