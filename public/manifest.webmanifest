@@ -1,0 +1,27 @@
+{
+  "id": "/",
+  "name": "Nippongo — Belajar Bahasa Jepang",
+  "short_name": "Nippongo",
+  "description": "Belajar bahasa Jepang dari nol sampai JLPT N5: latihan interaktif, streak, ulasan SRS, dan mode offline.",
+  "lang": "id",
+  "dir": "ltr",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FFF9ED",
+  "theme_color": "#38A169",
+  "categories": ["education"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Ulasan Hari Ini", "short_name": "Ulasan", "url": "/review", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Latihan", "short_name": "Latihan", "url": "/practice", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Jalur Belajar", "short_name": "Belajar", "url": "/path", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

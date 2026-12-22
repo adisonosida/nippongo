@@ -1,0 +1,24 @@
+# dependencies
+/node_modules
+# next.js
+/.next/
+/out/
+next-env.d.ts
+*.tsbuildinfo
+# env (JANGAN pernah commit file env asli)
+.env
+.env.*
+!.env.example
+# logs & cache
+npm-debug.log*
+*.log
+.DS_Store
+# vercel
+.vercel
+# testing
+/coverage
+/test-results
+/tests/e2e/screenshots
+
+# service worker dibuat saat build dari public/sw.template.js
+public/sw.js

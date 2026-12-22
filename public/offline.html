@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#38A169">
+<title>Offline · Nippongo</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;background:#FFF9ED;color:#1F2937;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:420px;width:100%;background:#fff;border:1px solid #e5e7eb;border-radius:24px;padding:32px 24px;text-align:center;box-shadow:0 4px 16px rgba(31,41,55,.08)}
+  .icon{width:72px;height:72px;margin:0 auto 12px}
+  h1{margin:8px 0;font-size:24px;font-weight:900}
+  p{margin:8px 0;color:#4b5563;line-height:1.5}
+  a,button{display:block;width:100%;margin-top:12px;padding:14px 16px;border-radius:12px;font:inherit;font-weight:800;text-decoration:none;cursor:pointer;border:0}
+  .primary{background:#38A169;color:#fff;box-shadow:0 3px 0 #2f855a}
+  .secondary{background:#fff;color:#1F2937;border:2px solid #e5e7eb}
+  small{display:block;margin-top:16px;color:#6b7280}
+</style>
+</head>
+<body>
+<main>
+  <svg class="icon" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#38A169"/><circle cx="32" cy="30" r="15" fill="#FFF9ED"/><circle cx="32" cy="30" r="9" fill="#E85D5D"/><path d="M12 50c6-4 10-4 14 0s10 4 14 0 8-4 12 0" stroke="#FFF9ED" stroke-width="3" stroke-linecap="round" fill="none"/></svg>
+  <h1>Anda sedang offline</h1>
+  <p>Halaman ini belum tersimpan di perangkat. Periksa koneksi internet Anda, lalu coba lagi.</p>
+  <button class="primary" onclick="location.reload()">Coba lagi</button>
+  <a class="secondary" href="/dashboard">Buka Dashboard</a>
+  <a class="secondary" href="/path">Buka Jalur Belajar</a>
+  <small>Tips: buka Pengaturan → “Unduh materi untuk offline” saat online agar bisa belajar tanpa internet.</small>
+</main>
+<script>
+  window.addEventListener('online', function () { location.reload(); });
+</script>
+</body>
+</html>
